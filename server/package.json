@@ -1,0 +1,15 @@
+{
+  "name": "@mivo/server",
+  "version": "0.9.1",
+  "devDependencies": {
+    "@types/bun": "^1.3.0",
+    "typescript": "^5.9.2"
+  },
+  "private": true,
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module"
+}

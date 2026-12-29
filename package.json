@@ -1,0 +1,34 @@
+{
+       "name": "mivo",
+       "version": "0.9.1",
+       "private": true,
+       "type": "module",
+       "workspaces": [
+              "app",
+              "server"
+       ],
+       "packageManager": "bun@1.4.4",
+       "scripts": {
+              "dev": "bun run scripts/dev.ts",
+              "dev:app": "bun run --cwd app dev",
+              "dev:server": "bun run --cwd server dev",
+              "build": "bun run build:prod",
+              "build:web": "bun run --cwd app build",
+              "build:server": "bun run scripts/build-server.ts",
+              "build:prod": "bun run scripts/build-prod.ts",
+              "build:desktop": "bun run scripts/build-desktop.ts",
+              "start": "bun run server/src/index.ts",
+              "start:prod": "bun run scripts/start-prod.ts",
+              "prod": "bun run build:prod && bun run start:prod",
+              "desktop:dev": "bun run scripts/dev-desktop.ts",
+              "desktop:build": "bun run scripts/build-desktop.ts",
+              "desktop:appimage": "bun run scripts/package-appimage.ts",
+              "desktop:installer": "bun run scripts/package-windows.ts",
+              "version:set": "bun run scripts/set-version.ts",
+              "typecheck": "bun run --cwd app typecheck && bun run --cwd server typecheck"
+       },
+       "devDependencies": {
+              "@types/bun": "^1.3.0",
+              "typescript": "^5.9.0"
+       }
+}

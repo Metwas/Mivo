@@ -1,0 +1,26 @@
+node_modules
+app/node_modules
+server/node_modules
+app/dist
+dist-server
+dist
+dist-ssr
+*.local
+.DS_Store
+.vite
+server/data
+.env
+.env.*
+!.env.example
+*.sqlite
+*.db
+
+release/
+desktop/target/
+desktop/resources/mac/dist/
+desktop/resources/mac/mivo-server
+.cache/
+
+# Local TLS certificates and keys
+app/certs/
+*.pem

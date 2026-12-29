@@ -1,0 +1,121 @@
+# Builds the Linux AppImage and the Windows installer.
+#
+#   git tag v0.9.1 && git push origin v0.9.1   publishes a release that installed apps update to
+#   "Run workflow" on the Actions tab          test build, files are attached to the run only
+name: Desktop release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            package: desktop:appimage
+            file: release/Mivo-x86_64.AppImage
+          - os: windows-latest
+            package: desktop:installer
+            file: release/Mivo-Setup-x86_64.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      # Compiled into the app: where it looks for updates.
+      MIVO_UPDATE_REPO: ${{ github.repository }}
+      CEF_PATH: ${{ github.workspace }}/.cache/cef
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build file desktop-file-utils \
+            libgtk-3-dev libnss3-dev libx11-dev libxkbcommon-dev libdrm-dev \
+            libgbm-dev libasound2-dev libcups2-dev
+
+      - name: Set up the MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+          }
+
+      - name: Cache the CEF download
+        uses: actions/cache@v6
+        with:
+          path: .cache/cef
+          key: cef-${{ runner.os }}-${{ hashFiles('desktop/Cargo.lock') }}
+
+      - run: bun install --frozen-lockfile
+
+      - name: Use the tag as the version
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: bun run version:set "$GITHUB_REF_NAME"
+
+      - run: bun run typecheck
+
+      - run: bun run ${{ matrix.package }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ runner.os }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+          # Both packages are compressed already.
+          compression-level: 0
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Describe the release for the updater
+        run: |
+          bun run version:set "$GITHUB_REF_NAME"
+          bun run scripts/release-manifest.ts files
+
+      # Stays a draft until every file is uploaded, so apps never see half a release. Tags such as
+      # v1.0.0-beta.1 become pre-releases, which the updater ignores.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=(--draft --verify-tag --generate-notes --title "Mivo ${GITHUB_REF_NAME#v}")
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" files/* "${flags[@]}"
+          gh release edit "$GITHUB_REF_NAME" --draft=false
