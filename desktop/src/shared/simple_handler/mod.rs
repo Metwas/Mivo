@@ -7,7 +7,7 @@ use std::sync::{
 const TITLEBAR_HEIGHT: i32 = 44;
 /// Width of the page's title bar controls (WIDTH_ZONE in DesktopTitlebar.tsx), kept clear of
 /// the drag region so its buttons stay clickable.
-const TITLEBAR_CONTROLS_WIDTH: i32 = 260;
+const TITLEBAR_CONTROLS_WIDTH: i32 = 218;
 const DRAG_EDGE_HEIGHT: i32 = 6;
 
 static TITLEBAR_VISIBLE: AtomicBool = AtomicBool::new(false);

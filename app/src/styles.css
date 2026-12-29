@@ -6094,32 +6094,288 @@ input[type="range"].player-volume::-moz-range-thumb {
    Settings
    ------------------------------------------------------------------ */
 
-.settings-panel {
-       width: min(560px, 100%);
+/* A full-window page: categories on the left, the chosen one in a centred column. */
+.settings-page {
+       position: fixed;
+       inset: 0 0 var(--update-bar-height, 0px);
+       z-index: 90;
+       display: grid;
+       grid-template-columns: 280px minmax(0, 1fr);
+       background: var(--bg);
+       animation: fade-in 0.18s ease both;
 }
 
-.settings-section {
+.settings-side {
+       display: flex;
+       flex-direction: column;
+       min-height: 0;
+       padding: 16px 12px;
+       border-right: 1px solid var(--line);
+       background: var(--bg-soft);
+}
+
+.settings-side-head {
+       display: flex;
+       align-items: center;
+       gap: 8px;
+       padding: 0 4px 14px;
+}
+
+.settings-side-head h1 {
+       color: var(--text);
+       font-size: 16px;
+       font-weight: 600;
+       letter-spacing: -0.02em;
+}
+
+.settings-search {
+       display: flex;
+       flex: none;
+       align-items: center;
+       gap: 10px;
+       height: 40px;
+       margin-bottom: 14px;
+       padding: 0 14px;
+       border: 1px solid var(--line);
+       border-radius: 11px;
+       background: var(--surface);
+       color: var(--faint);
+}
+
+.settings-search:focus-within {
+       border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.settings-search input {
+       flex: 1;
+       min-width: 0;
+       border: 0;
+       outline: 0;
+       background: transparent;
+       color: var(--text);
+       font: inherit;
+       font-size: 13px;
+}
+
+.settings-nav {
+       display: flex;
+       flex: 1;
+       flex-direction: column;
+       gap: 16px;
+       min-height: 0;
+       overflow-y: auto;
+}
+
+.settings-nav-group {
+       display: flex;
+       flex-direction: column;
+       gap: 3px;
+}
+
+.settings-nav-item {
+       display: flex;
+       flex: none;
+       align-items: center;
+       gap: 13px;
+       height: 42px;
+       padding: 0 14px;
+       border: 0;
+       border-radius: 11px;
+       background: transparent;
+       color: var(--text);
+       font-size: 13.5px;
+       font-weight: 500;
+       text-align: left;
+       white-space: nowrap;
+       transition: background-color 0.15s ease;
+}
+
+.settings-nav-item svg {
+       flex: none;
+       color: var(--muted);
+}
+
+.settings-nav-item:hover {
+       background: var(--surface-3);
+}
+
+.settings-nav-item.active {
+       background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.settings-nav-item.active svg {
+       color: var(--accent-text);
+}
+
+.settings-nav-empty {
+       padding: 10px 14px;
+       color: var(--muted);
+       font-size: 13px;
+}
+
+.settings-side-foot {
+       padding: 12px 14px 0;
+       color: var(--faint);
+       font-size: 11.5px;
+}
+
+.settings-content {
+       min-height: 0;
+       overflow-y: auto;
+       padding: 56px 40px 72px;
+}
+
+.settings-column {
+       display: flex;
+       flex-direction: column;
+       gap: 36px;
+       width: min(640px, 100%);
+       margin: 0 auto;
+}
+
+.settings-column > h2 {
+       color: var(--text);
+       font-size: 26px;
+       font-weight: 600;
+       letter-spacing: -0.03em;
+}
+
+.settings-group {
        display: flex;
        flex-direction: column;
        gap: 14px;
 }
 
-.settings-section+.settings-section {
-       padding-top: 20px;
-       border-top: 1px solid var(--line);
-}
-
-.settings-section-head h3 {
+.settings-group h3 {
        color: var(--text);
-       font-size: 13px;
-       font-weight: 550;
+       font-size: 15px;
+       font-weight: 600;
        letter-spacing: -0.01em;
 }
 
-.settings-section-head p {
-       margin-top: 3px;
+.settings-group-hint {
+       margin-top: -8px;
        color: var(--muted);
+       font-size: 13px;
+       line-height: 1.5;
+}
+
+.settings-card,
+.settings-page .accent-field {
+       padding: 20px;
+       border: 1px solid var(--line);
+       border-radius: 16px;
+       background: var(--surface);
+}
+
+/* The shared controls are sized for small dialogs; give them room here. */
+.settings-page .secure-row {
+       align-items: center;
+       gap: 16px;
+}
+
+.settings-page .secure-title {
+       font-size: 13.5px;
+}
+
+.settings-page :is(.secure-hint, .server-active, .server-status, .settings-note, .field-note) {
+       font-size: 12px;
+       line-height: 1.55;
+}
+
+.settings-page :is(.accent-field-label, .accent-field-value, .accent-field-foot, .accent-field-foot .text-btn, .server-config code) {
+       font-size: 12px;
+}
+
+.settings-page :is(.accent-field, .server-config) {
+       gap: 16px;
+}
+
+.settings-page .theme-cards {
+       gap: 14px;
+}
+
+.settings-page .theme-card-name {
+       font-size: 13px;
+}
+
+.settings-page .theme-card-hint {
        font-size: 11px;
+}
+
+.settings-page .update-row {
+       margin: 0;
+       padding: 0;
+       border: 0;
+}
+
+/* Five tiles: two wide ones, then three. */
+.settings-page .settings-stats {
+       grid-template-columns: repeat(6, 1fr);
+       gap: 12px;
+}
+
+.settings-page .settings-stats div {
+       grid-column: span 2;
+}
+
+.settings-page .settings-stats div:nth-child(-n + 2) {
+       grid-column: span 3;
+}
+
+.settings-page .settings-stats div {
+       gap: 6px;
+       padding: 18px;
+       border-radius: 14px;
+}
+
+.settings-page .settings-stats dt {
+       color: var(--muted);
+       font-family: inherit;
+       font-size: 12px;
+       letter-spacing: 0;
+       text-transform: none;
+}
+
+.settings-page .settings-stats dd {
+       font-size: 22px;
+}
+
+@media (max-width: 760px) {
+       .settings-page {
+              grid-template-columns: minmax(0, 1fr);
+              grid-template-rows: auto minmax(0, 1fr);
+       }
+
+       .settings-side {
+              padding: 12px;
+              border-right: 0;
+              border-bottom: 1px solid var(--line);
+       }
+
+       .settings-nav,
+       .settings-nav-group {
+              flex-direction: row;
+              gap: 4px;
+       }
+
+       .settings-nav {
+              flex: none;
+              overflow-x: auto;
+              scrollbar-width: none;
+       }
+
+       .settings-side-foot {
+              display: none;
+       }
+
+       .settings-content {
+              padding: 28px 18px 48px;
+       }
+
+       .settings-page .theme-cards {
+              grid-template-columns: repeat(2, 1fr);
+       }
 }
 
 .server-config {
@@ -6687,20 +6943,6 @@ input[type="range"].player-volume::-moz-range-thumb {
        gap: 6px;
        color: var(--faint);
        font-size: 9.5px;
-}
-
-.settings-footer {
-       display: flex;
-       justify-content: space-between;
-       gap: 10px;
-       margin-top: 22px;
-       padding-top: 14px;
-       border-top: 1px solid var(--line);
-       color: var(--faint);
-       font-family: var(--mono);
-       font-size: 8px;
-       letter-spacing: 0.04em;
-       text-transform: uppercase;
 }
 
 /* ------------------------------------------------------------------
@@ -7404,11 +7646,6 @@ video.playlist-media {
 
        .modal-actions .btn {
               width: 100%;
-       }
-
-       .settings-footer {
-              flex-direction: column;
-              gap: 4px;
        }
 
        .theme-cards {

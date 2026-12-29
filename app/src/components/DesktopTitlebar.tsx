@@ -8,10 +8,9 @@ import { bigScreenOpen, toggleBigScreen } from "../lib/bigscreen";
 import { user } from "../lib/auth";
 import { Show, createEffect, createSignal, onCleanup, onMount } from "solid-js";
 import { Icon } from "./Icon";
-import { openServerDialog } from "./ServerDialog";
 
 /** Matches the bar's width; keep in sync with TITLEBAR_CONTROLS_WIDTH in the desktop shell. */
-const WIDTH_ZONE = 250;
+const WIDTH_ZONE = 208;
 const REVEAL_ZONE = 15;
 const HIDE_ZONE = 58;
 
@@ -93,16 +92,6 @@ export function DesktopTitlebar() {
                                                  <Icon name="tv" size={15} />
                                           </button>
                                    </Show>
-                                   <button
-                                          type="button"
-                                          class="desktop-titlebar-btn"
-                                          tabindex={visible() ? 0 : -1}
-                                          aria-label="Server settings"
-                                          title="Server settings"
-                                          onClick={openServerDialog}
-                                   >
-                                          <Icon name="settings" size={14} />
-                                   </button>
                                    <span class="desktop-titlebar-divider" aria-hidden="true" />
                                    <button
                                           type="button"
