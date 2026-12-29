@@ -141,7 +141,7 @@ in the source. Tags such as `v0.3.0-beta.1` become pre-releases, which installed
 ## Updates
 
 Each launch checks the newest GitHub release once and asks before downloading anything. **Not now**
-hides the prompt until the next launch; Settings → Desktop has the same update on demand.
+hides the prompt until the next launch; Settings → Updates has the same update on demand.
 
 1. The backend reads `latest.json` from the release, downloads the package to `<data>/updates` and
    checks its size and SHA-256 (`server/src/desktopUpdate.ts`).

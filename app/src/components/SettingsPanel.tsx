@@ -22,7 +22,7 @@ import { Icon, type IconName } from "./Icon";
 import { ServerEndpointSettings } from "./ServerEndpointSettings";
 import { UpdateSettings } from "./UpdateSettings";
 
-type Category = "appearance" | "bigscreen" | "desktop" | "server" | "library";
+type Category = "appearance" | "bigscreen" | "desktop" | "updates" | "server" | "library";
 
 interface CategoryEntry {
   id: Category;
@@ -30,7 +30,8 @@ interface CategoryEntry {
   icon: IconName;
   /** Extra words the search matches, so a setting is found by its own name. */
   keywords: string;
-  desktopOnly?: boolean;
+  /** Hides the category where it does not apply, such as desktop settings in a browser. */
+  available?: () => boolean;
 }
 
 /** The category list; each inner array is a group set apart by a gap. */
@@ -38,11 +39,20 @@ const CATEGORIES: CategoryEntry[][] = [
   [
     { id: "appearance", label: "Appearance", icon: "palette", keywords: "theme accent color colour dark light" },
     { id: "bigscreen", label: "Big screen", icon: "tv", keywords: "start launch console gamepad fullscreen" },
-    { id: "desktop", label: "Desktop", icon: "folder", keywords: "file picker dialog update version", desktopOnly: true },
+    { id: "desktop", label: "Desktop", icon: "folder", keywords: "file picker dialog", available: isDesktopWindow },
   ],
   [
     { id: "server", label: "Media server", icon: "drive", keywords: "url backend connection detect host network" },
     { id: "library", label: "Library", icon: "stack", keywords: "storage media tracks collections statistics" },
+  ],
+  [
+    {
+      id: "updates",
+      label: "Updates",
+      icon: "refresh",
+      keywords: "version upgrade release check new",
+      available: () => Boolean(updateStatus()?.supported),
+    },
   ],
 ];
 
@@ -75,7 +85,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
     const words = query().trim().toLowerCase().split(/\s+/).filter(Boolean);
     return CATEGORIES.map((group) =>
       group.filter((entry) => {
-        if (entry.desktopOnly && !isDesktopWindow()) return false;
+        if (entry.available && !entry.available()) return false;
         const text = `${entry.label} ${entry.keywords}`.toLowerCase();
         return words.every((word) => text.includes(word));
       }),
@@ -325,13 +335,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   </div>
                 </div>
               </Group>
-              <Show when={updateStatus()?.supported}>
-                <Group title="Updates">
-                  <div class="settings-card">
-                    <UpdateSettings />
-                  </div>
-                </Group>
-              </Show>
+            </Match>
+
+            <Match when={category() === "updates"}>
+              <Group title="Version" hint="Mivo asks before it downloads anything.">
+                <div class="settings-card">
+                  <UpdateSettings />
+                </div>
+              </Group>
             </Match>
 
             <Match when={category() === "server"}>

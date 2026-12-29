@@ -4,6 +4,18 @@ use std::cell::RefCell;
 use super::simple_handler::*;
 
 const FULLSCREEN_COMMAND: i32 = 1001;
+/// Identifies the window to Linux docks and taskbars; must match StartupWMClass in the desktop entry
+/// (scripts/package-appimage.ts), or they show Mivo as an unknown app.
+const LINUX_APP_ID: &str = "mivo-desktop";
+
+/// A string for CEF to read from a callback's output struct. `CefString::from(&str)` can't be used
+/// there: cef-rs drops strings it owns when it copies the struct back, leaving the field empty.
+/// CEF takes ownership of the buffer and frees it.
+fn output_string(value: &str) -> CefString {
+    let mut raw = unsafe { std::mem::zeroed() };
+    unsafe { cef::sys::cef_string_utf8_to_utf16(value.as_ptr().cast(), value.len(), &mut raw) };
+    CefString::from(raw)
+}
 
 wrap_window_delegate! {
     struct SimpleWindowDelegate {
@@ -114,6 +126,20 @@ wrap_window_delegate! {
             if let Some(window) = window {
                 apply_draggable_regions(window);
             }
+        }
+
+        fn linux_window_properties(
+            &self,
+            _window: Option<&mut Window>,
+            properties: Option<&mut LinuxWindowProperties>,
+        ) -> i32 {
+            let Some(properties) = properties else {
+                return 0;
+            };
+            properties.wayland_app_id = output_string(LINUX_APP_ID);
+            properties.wm_class_class = output_string(LINUX_APP_ID);
+            properties.wm_class_name = output_string(LINUX_APP_ID);
+            1
         }
 
         fn window_runtime_style(&self) -> RuntimeStyle {
