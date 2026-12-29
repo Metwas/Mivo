@@ -23,7 +23,6 @@ fn apply_cef_switches(cmd_line: &CommandLine) {
         "enable-accelerated-video-decode",
         "enable-accelerated-2d-canvas",
         "enable-gpu-compositing",
-        "ozone-platform=x11",
         "enable-oop-rasterization",
         "disable-background-timer-throttling",
         "disable-renderer-backgrounding",
@@ -42,6 +41,14 @@ fn apply_cef_switches(cmd_line: &CommandLine) {
     cmd_line.append_switch_with_value(
         Some(&CefString::from("enable-features")),
         Some(&CefString::from("CanvasOopRasterization")),
+    );
+
+    // Wayland compositors such as KWin draw their own title bar around the frameless window, so
+    // run through XWayland, where Chromium can turn that off.
+    #[cfg(target_os = "linux")]
+    cmd_line.append_switch_with_value(
+        Some(&CefString::from("ozone-platform")),
+        Some(&CefString::from("x11")),
     );
 
     #[cfg(target_os = "macos")]
