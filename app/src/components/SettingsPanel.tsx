@@ -90,6 +90,12 @@ export function SettingsPanel(props: SettingsPanelProps) {
         return words.every((word) => text.includes(word));
       }),
     ).filter((group) => group.length > 0);
+  }, undefined, {
+    // Update progress is polled several times a second while downloading. Only a change in which
+    // categories show should rebuild the list; rebuilding it drops keyboard and gamepad focus.
+    equals: (before, after) =>
+      before.length === after.length &&
+      before.every((group, index) => group.map((entry) => entry.id).join() === after[index].map((entry) => entry.id).join()),
   });
   const title = () => CATEGORIES.flat().find((entry) => entry.id === category())?.label;
 

@@ -1311,6 +1311,7 @@ function LibraryApp() {
                                    items={accessibleItems()}
                                    paused={hasOverlay()}
                                    onUnlock={(collection) => setUnlockTarget(collection)}
+                                   onOpenSettings={openSettings}
                             />
                      </Show>
 

@@ -13301,3 +13301,26 @@ video.playlist-media {
 .bs-badge-failed {
        color: #ff8a80;
 }
+
+/* In big screen the update bar floats above the button hints instead of hiding under big screen,
+   so big screen keeps the whole window rather than making room for it. */
+:root.has-update-bar:has(.bigscreen) {
+       --update-bar-height: 0px;
+}
+
+:root:has(.bigscreen) .update-bar {
+       --bs-font: clamp(13px, 0.62vw + 6px, 26px);
+       right: auto;
+       bottom: calc(var(--bs-font) * 4.2 + 18px);
+       left: 50%;
+       z-index: 70;
+       width: min(56em, calc(100vw - 48px));
+       height: 3.4em;
+       padding: 0 1.2em;
+       gap: 1em;
+       transform: translateX(-50%);
+       border: 1px solid var(--line);
+       border-radius: 0.8em;
+       box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+       font-size: var(--bs-font);
+}

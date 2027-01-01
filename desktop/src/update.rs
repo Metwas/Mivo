@@ -4,6 +4,8 @@
 //! installs it here, once Chromium and the backend have exited:
 //!
 //! - AppImage: the new file replaces the running one with an atomic rename.
+//! - Unpacked AppImage (`--appimage-extract`, as installers like zap do on systems without FUSE 2):
+//!   the new AppImage is unpacked next to the old folder, and the two folders are swapped.
 //! - Windows: the Inno Setup installer runs silently and relaunches the app itself.
 
 use anyhow::{bail, Context, Result};
@@ -19,18 +21,33 @@ pub fn request_relaunch() {
     RELAUNCH.store(true, Ordering::Relaxed);
 }
 
+/// How the running copy is laid out on disk.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+enum Layout {
+    /// A single file: the AppImage, or the installed executable on Windows.
+    File,
+    /// An unpacked AppImage folder (`squashfs-root`), started through its `AppRun`.
+    Unpacked,
+}
+
 /// An install that is able to replace itself.
 pub struct Install {
     /// Tells the backend which release asset to download.
     pub kind: &'static str,
-    /// The AppImage, or the installed executable on Windows.
+    /// The AppImage, the unpacked AppImage folder, or the installed executable on Windows.
     path: PathBuf,
+    layout: Layout,
 }
 
 impl Install {
-    /// Returns `None` for development builds, unpacked bundles and read-only locations.
+    /// Returns `None` for development builds, plain bundles and read-only locations.
     #[cfg(target_os = "linux")]
     pub fn detect() -> Option<Self> {
+        Self::appimage().or_else(Self::unpacked)
+    }
+
+    #[cfg(target_os = "linux")]
+    fn appimage() -> Option<Self> {
         let path = fs::canonicalize(env::var_os("APPIMAGE")?).ok()?;
         // A terminal or editor that is itself an AppImage leaks these variables to its children.
         // Make sure they describe this process before offering to overwrite anything.
@@ -45,7 +62,38 @@ impl Install {
         Some(Self {
             kind: "appimage",
             path,
+            layout: Layout::File,
         })
+    }
+
+    /// An AppImage unpacked with `--appimage-extract`. It downloads the same AppImage as a normal
+    /// install, and is updated by unpacking that next to it.
+    #[cfg(target_os = "linux")]
+    fn unpacked() -> Option<Self> {
+        let exe = fs::canonicalize(env::current_exe().ok()?).ok()?;
+        let root = exe
+            .ancestors()
+            .skip(1)
+            .find(|dir| dir.join("AppRun").is_file() && dir.join("usr/lib/mivo").is_dir())?
+            .to_path_buf();
+        // The new copy is unpacked beside this one and the two are swapped, so the folder that
+        // holds it must be writable.
+        let probe = root.parent()?.join(format!(".mivo-probe-{}", std::process::id()));
+        fs::File::create(&probe).ok()?;
+        let _ = fs::remove_file(&probe);
+        Some(Self {
+            kind: "appimage",
+            path: root,
+            layout: Layout::Unpacked,
+        })
+    }
+
+    /// What to run to start Mivo again.
+    fn launcher(&self) -> PathBuf {
+        match self.layout {
+            Layout::File => self.path.clone(),
+            Layout::Unpacked => self.path.join("AppRun"),
+        }
     }
 
     #[cfg(target_os = "windows")]
@@ -57,6 +105,7 @@ impl Install {
             .then_some(Self {
                 kind: "windows",
                 path,
+                layout: Layout::File,
             })
     }
 
@@ -84,7 +133,7 @@ impl Install {
         };
 
         if relaunch && !relaunching {
-            if let Err(error) = detached(&self.path).spawn() {
+            if let Err(error) = detached(&self.launcher()).spawn() {
                 eprintln!("[mivo] could not restart: {error}");
             }
         }
@@ -116,6 +165,12 @@ impl Install {
 
     #[cfg(not(target_os = "windows"))]
     fn apply(&self, staged: &Path, updates: &Path, _relaunch: bool) -> Result<bool> {
+        if let Layout::Unpacked = self.layout {
+            self.replace_unpacked(staged)?;
+            let _ = fs::remove_dir_all(updates);
+            return Ok(false);
+        }
+
         // The data directory can be on another filesystem, so copy next to the AppImage first and
         // then swap it in one step. The running copy stays mounted until this process exits.
         let temporary = temporary_path(&self.path);
@@ -137,6 +192,56 @@ impl Install {
 
         let _ = fs::remove_dir_all(updates);
         Ok(false)
+    }
+
+    /// Unpacks the new AppImage next to the running folder, then swaps the two folders. If the swap
+    /// fails, the old folder is put back.
+    #[cfg(not(target_os = "windows"))]
+    fn replace_unpacked(&self, staged: &Path) -> Result<()> {
+        let parent = self.path.parent().context("the install folder has no parent")?;
+        let name = self.path.file_name().context("the install folder has no name")?.to_string_lossy().into_owned();
+        let work = parent.join(format!(".{name}.update"));
+        let old = parent.join(format!(".{name}.old"));
+        let _ = fs::remove_dir_all(&work);
+        let _ = fs::remove_dir_all(&old);
+        fs::create_dir_all(&work)?;
+
+        let swap = || -> Result<()> {
+            let image = work.join("Mivo.AppImage");
+            fs::copy(staged, &image)?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&image, fs::Permissions::from_mode(0o755))?;
+            }
+            let mut unpack = detached(&image);
+            unpack
+                .arg("--appimage-extract")
+                .current_dir(&work)
+                .stdout(Stdio::null())
+                .stderr(Stdio::null());
+            let status = unpack.status().context("could not run the new AppImage")?;
+            if !status.success() {
+                bail!("unpacking the new AppImage failed ({status})");
+            }
+            let fresh = work.join("squashfs-root");
+            if !fresh.join("AppRun").is_file() {
+                bail!("the new AppImage has no AppRun");
+            }
+
+            // This process keeps running from the old files until it exits; Linux allows moving
+            // and deleting them meanwhile.
+            fs::rename(&self.path, &old).context("could not move the old copy aside")?;
+            if let Err(error) = fs::rename(&fresh, &self.path) {
+                let _ = fs::rename(&old, &self.path);
+                return Err(error).context("could not move the new copy into place");
+            }
+            Ok(())
+        };
+        let result = swap();
+        let _ = fs::remove_dir_all(&work);
+        let _ = fs::remove_dir_all(&old);
+        result.with_context(|| format!("could not update {}", self.path.display()))
     }
 
     #[cfg(target_os = "windows")]

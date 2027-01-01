@@ -140,7 +140,7 @@ Each time Mivo starts, it checks GitHub for a new release and asks before downlo
 
 The download is checked against its published checksum, and installed when you restart Mivo. Your library, account and settings are kept, and files left over from the old version are removed.
 
-Updates work for the AppImage (when it's in a folder you can write to) and for the Windows installer.
+Updates work for the AppImage and for the Windows installer. An AppImage also updates when it has been unpacked with `--appimage-extract`, as some AppImage installers do. Either way it has to be in a folder you can write to.
 
 ## Your data
 
@@ -158,7 +158,7 @@ To use a Mivo server elsewhere, such as on another computer in your home, open *
 ## Troubleshooting
 
 - **A video won't play, or shows Can't convert:** install ffmpeg ([see above](#video-conversion-recommended)) and restart Mivo. It retries the conversion each time it starts.
-- **The AppImage won't update:** move it to a folder you own, such as `~/Applications`, and start it from there.
+- **The AppImage won't update, or Settings has no Updates category:** move it to a folder you own, such as `~/Applications`, and start it from there. Copies from before Mivo 1.0.1 don't update when unpacked; install 1.0.1 or later once by hand.
 - **The AppImage won't start:** run it from a terminal to see the error, and please [open an issue](https://github.com/Metwas/Mivo/issues) with it.
 - **A gamepad does nothing in big screen:** press any button once while the Mivo window is focused, so it can detect the gamepad.
 

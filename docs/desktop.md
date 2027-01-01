@@ -153,7 +153,11 @@ hides the prompt until the next launch; Settings → Updates has the same update
 The repository to check is compiled in through `MIVO_UPDATE_REPO=owner/name`, which the workflow
 sets to its own repository and local builds default to `Metwas/Mivo`. It must be public, because the app downloads without signing in.
 Updates are off when it is set to an empty string, in development, and when Mivo isn't running from an AppImage
-in a writable folder or from the Windows installer.
+in a writable folder, an unpacked AppImage in a writable folder, or the Windows installer.
+
+An unpacked AppImage is one extracted with `--appimage-extract`, as AppImage installers do on systems
+without FUSE 2. It downloads the same AppImage; on quit the shell unpacks it next to the old
+`squashfs-root`, swaps the two folders, and puts the old one back if the swap fails.
 
 To try the flow against a local server, set `MIVO_UPDATE_URL` to a URL that serves
 `/latest/download/latest.json` and `/download/v<version>/<file>`.

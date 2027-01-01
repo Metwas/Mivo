@@ -92,7 +92,11 @@ const GRID_STEP = 48;
 const NAV = "[data-nav]";
 /** Layers opened above big screen that handle their own keys. */
 const FOREIGN_LAYERS =
-       ".bs-player, .bs-viewer, .lightbox, .visualizer, .playlist-player, .modal-backdrop, .media-editor, .fd-backdrop, .server-dialog-backdrop";
+       ".bs-player, .bs-viewer, .lightbox, .visualizer, .playlist-player, .modal-backdrop, .media-editor, .fd-backdrop, .server-dialog-backdrop, .settings-page";
+/** Layers made of ordinary buttons and fields, where the D-pad moves focus the way Tab does. */
+const FORM_LAYERS = ".settings-page, .modal-backdrop";
+const FOCUSABLE =
+       'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 type Direction = "left" | "right" | "up" | "down";
 
@@ -102,6 +106,7 @@ interface BigScreenProps {
        /** True while the app shows a viewer, dialog or player above big screen. */
        paused: boolean;
        onUnlock: (collection: Collection) => void;
+       onOpenSettings: () => void;
 }
 
 function mediaArt(item: MediaItem): string | undefined {
@@ -819,6 +824,51 @@ export function BigScreen(props: BigScreenProps) {
               return direction === "left" ? value > min : value < max;
        };
 
+       /**
+        * Moves focus to the previous or next control in Settings or a dialog above big screen, since a
+        * D-pad can't press Tab. Fields that use the arrows themselves, such as sliders, keep them.
+        * Returns false when the arrow should be passed on instead.
+        */
+       const stepFocus = (direction: Direction) => {
+              const focused = document.activeElement as HTMLElement | null;
+              const layers = [...document.querySelectorAll<HTMLElement>(FORM_LAYERS)];
+              const layer = (focused?.closest<HTMLElement>(FORM_LAYERS) ?? layers[layers.length - 1]) || null;
+              if (!layer) return false;
+              const sideways = direction === "left" || direction === "right";
+              if (focused && layer.contains(focused)) {
+                     if (focused instanceof HTMLSelectElement) return false;
+                     if (focused.matches("[role=slider], input[type=range]") && sideways) return false;
+                     if ((focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) && sideways) return false;
+              }
+              const controls = [...layer.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+                     (element) => element.getClientRects().length > 0 && !element.closest("[inert]"),
+              );
+              if (controls.length === 0) return true;
+              const index = focused ? controls.indexOf(focused) : -1;
+              const back = direction === "up" || direction === "left";
+              const next =
+                     index < 0 ? controls[0] : controls[Math.min(controls.length - 1, Math.max(0, index + (back ? -1 : 1)))];
+              next.focus();
+              next.scrollIntoView({ block: "nearest" });
+              return true;
+       };
+
+       /**
+        * A dialog or Settings can open while focus is still on big screen behind it, for example the
+        * update prompt at launch. Moves focus into it, onto its main button where it has one, and
+        * returns true so that press only does that.
+        */
+       const claimFocus = () => {
+              const layers = [...document.querySelectorAll<HTMLElement>(FORM_LAYERS)];
+              const layer = layers[layers.length - 1];
+              if (!layer || layer.contains(document.activeElement)) return false;
+              const target =
+                     layer.querySelector<HTMLElement>(".btn-accent, [aria-current]") ??
+                     [...layer.querySelectorAll<HTMLElement>(FOCUSABLE)].find((element) => element.getClientRects().length > 0);
+              target?.focus();
+              return Boolean(target);
+       };
+
        /** Sends a key to whatever is above big screen, such as the photo viewer. */
        const forwardKey = (key: string) => {
               const target = (document.activeElement as HTMLElement | null) ?? document.body;
@@ -922,6 +972,7 @@ export function BigScreen(props: BigScreenProps) {
 
               const press = (name: string) => {
                      const foreign = blocked();
+                     if (foreign && name !== "b" && claimFocus()) return;
                      switch (name) {
                             case "a": {
                                    if (foreign) {
@@ -963,7 +1014,9 @@ export function BigScreen(props: BigScreenProps) {
                                    return;
                             default: {
                                    const direction = name as Direction;
-                                   if (foreign) {
+                                   if (foreign && stepFocus(direction)) {
+                                          return;
+                                   } else if (foreign) {
                                           const keys: Record<Direction, string> = {
                                                  left: "ArrowLeft",
                                                  right: "ArrowRight",
@@ -1862,6 +1915,19 @@ export function BigScreen(props: BigScreenProps) {
                                    </For>
                             </div>
                             <div class="bs-menu-foot">
+                                   <button
+                                          type="button"
+                                          class="bs-menu-item"
+                                          data-nav
+                                          onClick={() => {
+                                                 // Not closeMenu(): it would move focus back to big screen, away from Settings.
+                                                 setMenuOpen(false);
+                                                 props.onOpenSettings();
+                                          }}
+                                   >
+                                          <Icon name="settings" size={20} />
+                                          <span>Settings</span>
+                                   </button>
                                    <button type="button" class="bs-menu-item" data-nav onClick={exitBigScreen}>
                                           <Icon name="logOut" size={20} />
                                           <span>Exit big screen</span>
