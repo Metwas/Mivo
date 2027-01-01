@@ -43,7 +43,7 @@ import {
 
 import { storage } from "./storage";
 import { createArt, createThumbnail, decodeImageDataUrl, THUMBNAIL_MIME } from "./thumbnail";
-import { queuePlaybackCopy, resumePlaybackCopies } from "./playback";
+import { playbackJobs, queuePlaybackCopy, resumePlaybackCopies } from "./playback";
 import { probeVideo } from "./videoProbe";
 import { VERSION } from "./version";
 
@@ -755,6 +755,15 @@ async function handleApi(request: Request): Promise<Response> {
 
        if (pathname === "/api/media" && method === "GET") {
               return json(request, { items: mediaList(auth.user.id, auth.session.id) });
+       }
+
+       // Light enough to poll every second or two while videos are converting.
+       if (pathname === "/api/media/processing" && method === "GET") {
+              const ids = db
+                     .query<{ id: string }, [string]>("SELECT id FROM media WHERE user_id = ? AND processing = 1")
+                     .all(auth.user.id)
+                     .map((row) => row.id);
+              return json(request, { processing: ids, jobs: playbackJobs(ids) });
        }
 
        if (pathname === "/api/media" && method === "POST") {

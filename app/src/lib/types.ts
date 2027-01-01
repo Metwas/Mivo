@@ -44,6 +44,8 @@ export interface MediaItem {
        demo?: boolean;
        /** The server is still converting this video into a format every client can play. */
        processing?: boolean;
+       /** The server couldn't convert this video; the original is kept and may not play everywhere. */
+       conversionFailed?: boolean;
        /** Movie details: a synopsis and custom portrait poster and wide backdrop art. */
        description?: string;
        cover?: string;

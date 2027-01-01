@@ -94,16 +94,74 @@ async function loadItems(): Promise<void> {
        watchProcessing();
 }
 
-const PROCESSING_POLL_MS = 6_000;
+const PROCESSING_POLL_MS = 1_500;
 let processingTimer = 0;
 
-/** Videos converted on the server for playback swap their file when done; refresh until then. */
+/** Where a video is in its server-side conversion. */
+export interface Conversion {
+       state: "converting" | "queued";
+       /** 0 to 1 while converting, once the server knows. */
+       progress: number | null;
+       /** For queued videos: how many are ahead, counting the one converting now. */
+       position: number;
+}
+
+const [conversions, setConversions] = createSignal<Map<string, Conversion>>(new Map());
+
+export function conversionOf(id: string): Conversion | undefined {
+       return conversions().get(id);
+}
+
+/** Short status for a converting video, e.g. "Converting 42%" or "Queued". */
+export function conversionLabel(id: string): string {
+       const job = conversionOf(id);
+       if (!job) return "Converting";
+       if (job.state === "queued") return "Queued";
+       return job.progress === null ? "Converting" : `Converting ${Math.round(job.progress * 100)}%`;
+}
+
+/**
+ * Videos converted on the server for playback swap their file when done. While any are converting,
+ * poll their progress (a small request) and reload the library once one finishes.
+ */
 function watchProcessing(): void {
        window.clearTimeout(processingTimer);
-       if (!items().some((item) => item.processing)) return;
-       processingTimer = window.setTimeout(() => {
-              loadItems().catch(watchProcessing);
-       }, PROCESSING_POLL_MS);
+       if (!items().some((item) => item.processing)) {
+              setConversions(new Map());
+              return;
+       }
+       processingTimer = window.setTimeout(() => void pollProcessing(), PROCESSING_POLL_MS);
+}
+
+async function pollProcessing(): Promise<void> {
+       try {
+              const data = await apiJson<{ processing: string[]; jobs: (Conversion & { id: string })[] }>("/api/media/processing");
+              setConversions(new Map(data.jobs.map((job) => [job.id, job])));
+              const still = new Set(data.processing);
+              const finished = items().filter((item) => item.processing && !still.has(item.id));
+              if (finished.length > 0) {
+                     await loadItems();
+                     const byId = new Map(items().map((item) => [item.id, item]));
+                     const failed = finished.filter((item) => byId.get(item.id)?.conversionFailed);
+                     const ready = finished.filter((item) => !byId.get(item.id)?.conversionFailed);
+                     if (ready.length > 0) {
+                            notify(ready.length === 1 ? `${ready[0].name} is ready to play` : `${ready.length} videos are ready to play`, "accent");
+                     }
+                     if (failed.length > 0) {
+                            notify(
+                                   failed.length === 1
+                                          ? `Couldn't convert ${failed[0].name}, so it may not play in the desktop app`
+                                          : `Couldn't convert ${failed.length} videos, so they may not play in the desktop app`,
+                                   "danger",
+                                   6000,
+                            );
+                     }
+                     return;
+              }
+       } catch {
+              // Try again on the next tick.
+       }
+       watchProcessing();
 }
 
 export async function initLibrary(): Promise<void> {

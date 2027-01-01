@@ -4,6 +4,7 @@ import { formatBytes, formatDate, extensionOf, formatDuration, relativeDay } fro
 import { saveFile } from "../lib/platform";
 import { notify } from "../lib/toast";
 import type { MediaItem } from "../lib/types";
+import { conversionLabel, conversionOf } from "../lib/library";
 import { Icon } from "./Icon";
 import { ImageCanvasEditor } from "./ImageCanvasEditor";
 import { MediaConvertDialog } from "./MediaConvertDialog";
@@ -319,10 +320,18 @@ export function Lightbox(props: LightboxProps) {
                 />
               </Show>
             </ZoomPan>
+            <Show when={item().conversionFailed}>
+              <p class="viewer-processing" role="status">
+                <Icon name="refresh" size={13} />
+                Couldn't convert this video, so it may not play here. Mivo tries again the next time it starts.
+              </p>
+            </Show>
             <Show when={item().processing}>
               <p class="viewer-processing" role="status">
                 <Icon name="refresh" size={13} />
-                Converting this video so it plays everywhere. It'll update here when ready.
+                {conversionOf(item().id)?.state === "queued"
+                  ? "Waiting to convert this video so it plays everywhere. It'll update here when ready."
+                  : `${conversionLabel(item().id)}: making this video play everywhere. It'll update here when ready.`}
               </p>
             </Show>
           </div>

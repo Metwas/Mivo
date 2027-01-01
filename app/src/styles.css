@@ -13256,3 +13256,48 @@ video.playlist-media {
        padding-top: 1.1em;
        padding-bottom: 1.1em;
 }
+
+/* Video conversion progress on tiles */
+.tile-convert {
+       position: absolute;
+       right: 0;
+       bottom: 0;
+       left: 0;
+       z-index: 3;
+       height: 3px;
+       overflow: hidden;
+       background: rgba(255, 255, 255, 0.18);
+       pointer-events: none;
+}
+
+.tile-convert i {
+       display: block;
+       height: 100%;
+       background: var(--accent);
+       transition: width 1.4s linear;
+}
+
+/* Before the server reports a percentage: a sweeping stripe instead of a fill. */
+.tile-convert.waiting i {
+       width: 30% !important;
+       animation: tile-convert-sweep 1.6s ease-in-out infinite;
+}
+
+@keyframes tile-convert-sweep {
+       from {
+              transform: translateX(-100%);
+       }
+       to {
+              transform: translateX(340%);
+       }
+}
+
+.bs-badge-converting {
+       color: var(--accent);
+       font-variant-numeric: tabular-nums;
+}
+
+.chip-failed,
+.bs-badge-failed {
+       color: #ff8a80;
+}

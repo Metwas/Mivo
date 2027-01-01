@@ -17,7 +17,7 @@ import { collections, isCollectionLocked, type Collection } from "../lib/collect
 import { formatDuration, plural } from "../lib/format";
 import { addMusicFiles, musicTracks } from "../lib/music";
 import { requestUserGesture } from "../lib/fileDialog";
-import { addFiles } from "../lib/library";
+import { addFiles, conversionLabel, conversionOf } from "../lib/library";
 import { pickFiles, type FilePickKind } from "../lib/platform";
 import { notify } from "../lib/toast";
 import { currentTrack, playing, playQueue, toggleVisualizer, togglePlay } from "../lib/player";
@@ -241,10 +241,23 @@ function MediaTile(props: {
                      </Show>
                      <span class="bs-tile-shade" />
                      <Show when={props.item.kind === "video"}>
-                            <span class="bs-badge">
-                                   <Icon name="play" size={11} />
-                                   {formatDuration(props.item.duration)}
-                            </span>
+                            <Show
+                                   when={props.item.processing}
+                                   fallback={
+                                          <span class="bs-badge" classList={{ "bs-badge-failed": !!props.item.conversionFailed }}>
+                                                 <Icon name="play" size={11} />
+                                                 {props.item.conversionFailed ? "Can't convert" : formatDuration(props.item.duration)}
+                                          </span>
+                                   }
+                            >
+                                   <span class="bs-badge bs-badge-converting">
+                                          <Icon name="refresh" size={11} />
+                                          {conversionLabel(props.item.id)}
+                                   </span>
+                                   <span class="tile-convert" classList={{ waiting: conversionOf(props.item.id)?.progress == null }} aria-hidden="true">
+                                          <i style={{ width: `${(conversionOf(props.item.id)?.progress ?? 0) * 100}%` }} />
+                                   </span>
+                            </Show>
                      </Show>
                      <Show when={props.item.favorite}>
                             <span class="bs-fav">

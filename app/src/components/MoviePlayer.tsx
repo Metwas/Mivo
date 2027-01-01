@@ -3,6 +3,7 @@ import { createEnhancer, enhanceEnabled, setEnhanceEnabled, type EnhanceSize } f
 import { formatDuration } from "../lib/format";
 import type { MediaItem } from "../lib/types";
 import { markPlayed, resumePosition, saveProgress } from "../lib/watch";
+import { conversionLabel } from "../lib/library";
 import { Icon } from "./Icon";
 
 /** Seconds skipped by the arrow keys, the D-pad and the skip buttons. */
@@ -307,7 +308,10 @@ export function MoviePlayer(props: MoviePlayerProps) {
                                           )}
                                    </Show>
                                    <Show when={props.item.processing}>
-                                          <span>Still converting, playback may not work yet</span>
+                                          <span>{conversionLabel(props.item.id)}: playback may not work until it's done</span>
+                                   </Show>
+                                   <Show when={props.item.conversionFailed}>
+                                          <span>Couldn't convert this video, so it may not play here</span>
                                    </Show>
                             </div>
                      </header>

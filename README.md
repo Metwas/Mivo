@@ -1,305 +1,171 @@
-# Mivo
+<p align="center">
+  <img src="docs/banner.png" alt="Mivo showing a photo library in a grid, with a song playing in the player bar at the bottom">
+</p>
 
-A photo, video, and music library with **user accounts**, **SQLite**, **pluggable S3
-storage**, and a **cross-platform CEF desktop app written in Rust**.
+<p align="center">
+  <a href="https://github.com/Metwas/Mivo/releases/latest"><img src="https://img.shields.io/github/v/release/Metwas/Mivo?color=c9f24a&label=release" alt="Latest release"></a>
+  <a href="https://github.com/Metwas/Mivo/actions/workflows/release.yml"><img src="https://github.com/Metwas/Mivo/actions/workflows/release.yml/badge.svg" alt="Release build status"></a>
+  <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-555" alt="Platform: Linux and Windows">
+</p>
 
-- **Web**: SolidJS frontend + Bun backend, served from one origin.
-- **Desktop**: Rust shell embedding Chromium (CEF) with GPU-accelerated rendering and
-  a compiled Bun backend child process.
-- **Storage**: local filesystem for the demo, with an adapter interface for S3-compatible
-  providers (Cloudflare R2, MinIO, Wasabi, AWS S3, B2, etc.).
-- **Auth**: email/password accounts, Argon2id password hashes, 1-day sliding JWT
-  bearer tokens, per-user content isolation.
+Mivo keeps your photos, videos and music in one private library on your own computer. Browse it at your desk, or switch to big screen mode and use it from the sofa with a gamepad.
+
+**[Install](#install)** · **[Big screen](#big-screen)** · **[Themes](#themes)** · **[Shortcuts](#keyboard-shortcuts)** · **[Updates](#updates)** · **[Help](#troubleshooting)**
 
 ## Features
 
-- **Accounts** — register, sign in, persistent sessions, sign out. Every user gets a
-  private library.
-- **Media library** — photos and videos with grid/list views, search, sorting,
-  favorites, pagination, and windowed rendering.
-- **Page-aware imports** — Photos accepts images, Videos accepts video, Music accepts
-  audio, and All media/Favorites/Collections accept both photos and videos.
-- **Thumbnails** — uploads get a compact JPEG preview stored through the active
-  storage adapter. Photos are decoded server-side; videos use the browser-captured
-  poster frame. Grids, lists, collection covers, and video posters load the preview;
-  the full-resolution file is loaded when you open the viewer.
-- **Collections** — create, rename, recolor, move media, and delete collections.
-- **Secure collections** — Argon2-hashed passcodes verified by the server. Items in a
-  locked collection are omitted from general views and search until unlocked.
-- **Music library and player** — local audio import, per-user tracks, persistent queue,
-  shuffle, repeat, seek, volume, hardware media keys, and a live queue position badge.
-- **Full-page visualizer** — a WebGL music visualizer with three audio-reactive shaders
-  (Aurora, Ripple, Tunnel), a reactive audio-bar spectrum, song metadata, transport
-  controls, and mode cycling.
-- **Internet radio** — 20 curated stations spanning ambient, lo-fi, synthwave, house,
-  country, and rock. Highlights include SomaFM Groove Salad, cliamp Lofi/Synthwave/NCS,
-  181.FM country and classic rock, Absolute Radio 70s/90s/Classic Rock, Kerrang! Radio,
-  OUR HOUSE FM, and MoveDaHouse. Includes searchable grid/list views and live playback in
-  the persistent player. Streams are relayed through an allowlisted backend proxy so they
-  stay same-origin, work in the CEF desktop shell, and remain analysable by the visualizer.
-- **Track selection** — select tracks with checkboxes or select all, then play, bulk-edit
-  artist/album/title, or delete. Editing the current track updates the player immediately.
-- **Accent colors** — choose from eight presets or a custom color in Settings. The accent
-  drives titles, controls, highlights, and the visualizer, with contrast-aware text.
-- **Server selection** — point the app at a local or hosted Mivo backend from Settings,
-  test the connection, or auto-detect a Mivo server running on this machine.
-- **Playlists** — select media (or Select all) and play a fullscreen photo/video
-  playlist with loop/once behavior.
-- **Calendar** — month, week, day, and agenda views with event groups, repeating
-  events, drag-to-create, and changes saved per account.
-- **Immersive viewer** — zoom with the mouse wheel, pinch, buttons, or double-tap;
-  drag to pan when zoomed; and hide the interface with the maximize button or `H`
-  for an edge-to-edge view. The same controls work in fullscreen playlists.
-- **Image canvas editor** — open any photo in the viewer and press `E` (or use
-  Edit) for an infinite dot-grid canvas. Add images, pan and zoom, arrange,
-  rotate, resize, layer, and export or save an edited copy.
-- **Conversions and compression** — image copies can be converted to
-  PNG/JPEG/WebP/AVIF/JXL with quality and scale controls; videos can be converted to
-  MP4/WebM. Images use fast native encoding, with ffmpeg for video and AVIF/JXL
-  fallback when available.
-- **Desktop integration** — the same File API import path as the browser, running in a
-  bundled Chromium shell with GPU compositing and accelerated canvas/WebGL rendering.
-- **Themes** — OLED black (default), Dim, Light, Blue, Green, and Neon.
-- **Theme, layout, and playback preferences** are stored locally on the client.
-- **Sample content** — every new account is seeded with a sample library and six
-  original instrumental tracks.
+- **Photos and videos together.** Grid or list view, search, sorting and favourites.
+- **Collections.** Group anything into collections, and lock private ones with a passcode.
+- **Music.** Import your tracks, build a queue, shuffle and repeat, and control playback with your keyboard's media keys.
+- **Visualizer.** A full-screen, music-reactive light show for whatever is playing.
+- **Internet radio.** Over 20 stations, from lo-fi and ambient to rock and country.
+- **Movies and series.** Give films artwork and descriptions, group episodes into seasons, and let the next episode play on its own.
+- **Big screen mode.** A full-screen, TV-friendly layout that works with a gamepad.
+- **Photo editing.** Arrange, rotate and layer photos on a canvas, then save a copy.
+- **Convert and compress.** Save photos as PNG, JPEG, WebP, AVIF or JXL, and videos as MP4 or WebM.
+- **Calendar.** Month, week, day and agenda views, with repeating events.
+- **Six themes** and any accent colour you like.
+- **Updates itself** from GitHub releases, when you say so.
+
+## Install
+
+Downloads are for 64-bit (x86_64) computers.
+
+### Linux (AppImage)
+
+```sh
+curl -LO https://github.com/Metwas/Mivo/releases/latest/download/Mivo-x86_64.AppImage
+chmod +x Mivo-x86_64.AppImage
+./Mivo-x86_64.AppImage
+```
+
+Keep the AppImage in a folder you can write to, such as `~/Applications`, so Mivo can update it.
+
+### Windows
+
+Download **[Mivo-Setup-x86_64.exe](https://github.com/Metwas/Mivo/releases/latest/download/Mivo-Setup-x86_64.exe)** and run it. Mivo appears in the Start menu.
+
+### Video conversion (recommended)
+
+Some videos, such as phone and screen recordings, need converting before the app can play them. Mivo does this in the background with [ffmpeg](https://ffmpeg.org), which you install separately:
+
+| System | Command |
+|---|---|
+| Ubuntu, Debian, Zorin | `sudo apt install ffmpeg` |
+| Fedora, Nobara | `sudo dnf install ffmpeg` |
+| Arch | `sudo pacman -S ffmpeg` |
+| Windows | `winget install ffmpeg` |
+
+Without ffmpeg, everything else still works, but those videos show **Can't convert**.
 
 ## Getting started
 
-Requirements: **Bun 1.4.4+** (for the built-in `Bun.Image` pipeline), and for desktop
-builds, Rust plus the CEF build toolchain and platform libraries for your OS. See
-[`docs/desktop.md`](docs/desktop.md).
+1. Open Mivo and create an account. Your account and library live on this computer.
+2. Click **Import**, or drag files onto the window. Each page takes what belongs there: photos on **Photographs**, videos on **Videos**, tracks on **Music**.
+3. Click anything to open it. Photos open in the viewer, videos in the player, and tracks in the player bar at the bottom.
 
-```bash
-bun install
-bun run dev
-```
+Videos that need converting show their progress on the tile, for example **Converting 42%**, and a message tells you when they're ready to play.
 
-This starts:
+### Using the viewer
 
-- Bun API on <http://127.0.0.1:8787>
-- Vite frontend on <http://localhost:5173> (proxying `/api` to Bun)
+| Key | Action |
+|---|---|
+| `←` `→` | Previous or next item |
+| `+` `-` `0` | Zoom in, zoom out, back to fit |
+| `F` | Favourite |
+| `I` | Details |
+| `E` | Edit the photo on a canvas |
+| `C` | Convert or compress a copy |
+| `R` | Rename |
+| `D` | Download |
+| `H` | Hide the controls |
+| `Esc` | Close |
 
-Open <http://localhost:5173>. Use **Open demo library** or the seeded credentials:
+You can also zoom with the mouse wheel or a pinch, and drag to move around a zoomed photo.
 
-```
-demo@mivo.local
-demo1234
-```
+## Big screen
 
-`SEED_DEMO=false` disables the demo account and sample-library seeding.
+<p align="center">
+  <img src="docs/bigscreen.png" alt="Mivo in big screen mode: a row of recently added photos, category buttons, and a grid of photos below">
+</p>
 
-## Web production
+Big screen mode turns Mivo into a full-screen, TV-style app with larger media and simple menus. Open it with the big screen button in the window controls at the top right. To always start in it, turn on **Start in big screen** in **Settings → Big screen**, or launch Mivo with `--bigscreen`.
 
-```bash
-bun run build:prod
-bun run start:prod
-```
+It works with a keyboard, a mouse or a gamepad:
 
-`build:prod` creates a minified Vite client and compiles the Bun server into a
-standalone, minified binary at `dist-server/mivo-server` with a bytecode
-cache for faster startup. `start:prod` runs that binary in production mode and
-serves both the built frontend and the API from one process.
+| Gamepad | Keyboard | Action |
+|---|---|---|
+| D-pad or left stick | Arrow keys | Move around |
+| **A** | `Enter` | Select, play or pause |
+| **B** | `Esc` | Back |
+| **X** | `U` | Upload files for the page you're on |
+| **Y** | `F` | Favourite, in the photo viewer |
+| **Shoulders and triggers** | `+` `-` | Zoom a photo |
+| **Start** | | Open the menu |
 
-```bash
-bun run prod          # build:prod + start:prod
-```
+Photos, movies and series open full screen. When an episode ends, the next one starts after a short countdown, or you can choose **Watch credits** to stay.
 
-The production server defaults to `127.0.0.1:8787`. Set `MIVO_HOST=0.0.0.0`
-to expose it, and put it behind a reverse proxy with TLS for a real deployment.
-Static assets under `/assets/` are cached immutably; `index.html` is served with
-`Cache-Control: no-cache`.
+## Themes
 
-The lighter `bun run build:web && bun run start` workflow still works when you
-want to run the TypeScript server directly.
+<p align="center">
+  <img src="docs/themes.png" alt="The same Mivo window in six slices: Light, OLED, Dim, Blue, Green and Neon">
+</p>
 
-## Desktop
+Choose a theme and an accent colour in **Settings → Appearance**. The accent colours titles, buttons and the visualizer.
 
-```bash
-bun run desktop:dev     # CEF window + Vite + Bun dev server
-bun run desktop:build   # minified frontend + backend + CEF bundle
-```
+| Theme | Look |
+|---|---|
+| **OLED** | True black, so OLED pixels switch off. The default |
+| **Dim** | Soft black |
+| **Light** | Paper white |
+| **Blue** | Midnight blue |
+| **Green** | Forest green |
+| **Neon** | Full synthwave |
 
-The desktop shell is a native Rust application using Chromium Embedded Framework
-(CEF), not an OS webview. It starts the compiled Bun backend on a random loopback
-port, waits for it to become ready, then opens a frameless CEF window at that origin.
-The app's own topbar is the window chrome; Chromium's title bar, tabs, and toolbar are
-hidden. The window is freely resizable, the layout reflows to the window size, and
-**F11** toggles native fullscreen. The backend uses a stable loopback port, and the
-CEF profile lives in the platform app-data directory, so the JWT session, accent color,
-and theme survive app restarts. On exit the backend child process is terminated with the
-shell.
+## Keyboard shortcuts
 
-`bun run desktop:build` writes a runnable bundle to `release/desktop`:
+| Shortcut | Action |
+|---|---|
+| `/` or `Ctrl+K` | Search the library |
+| `F11` | Full screen |
+| `Space` | Play or pause, in the visualizer |
+| `←` `→` | Previous or next track, in the visualizer |
+| `↑` `↓` | Volume, in the visualizer |
+| Media keys | Play, pause and skip tracks |
+| `Esc` | Close the current view |
 
-- **Linux / Windows** — the executable, CEF runtime files, `dist/`, and
-  `mivo-server` in one directory.
-- **macOS** — `Mivo.app` with the frontend and backend under
-  `Contents/Resources`.
+## Updates
 
-The first desktop build downloads the CEF binary distribution and compiles
-`libcef_dll_wrapper`, so it takes longer than web builds. Set `CEF_PATH` to a shared
-CEF directory to reuse it across builds. See [`docs/desktop.md`](docs/desktop.md) for
-platform prerequisites, GPU switches, and cross-compilation notes.
+Each time Mivo starts, it checks GitHub for a new release and asks before downloading anything. **Not now** hides the question until the next start. You can also choose **Check for updates** in **Settings → Updates**.
 
-## Architecture
+The download is checked against its published checksum, and installed when you restart Mivo. Your library, account and settings are kept, and files left over from the old version are removed.
 
-```text
-mivo/
-├── app/                       # SolidJS frontend (web + CEF shell)
-│   ├── src/
-│   │   ├── lib/
-│   │   │   ├── api.ts         # API base, bearer token, signed URLs
-│   │   │   ├── auth.ts        # session state
-│   │   │   ├── platform.ts    # File API picker + browser download path
-│   │   │   ├── library.ts     # per-user media store
-│   │   │   ├── collections.ts
-│   │   │   ├── music.ts
-│   │   │   ├── radio.ts       # station catalog + proxy-backed live tracks
-│   │   │   └── player.ts
-│   │   └── components/
-│   ├── public/media/          # bundled demo photos/clips
-│   ├── public/music/          # bundled demo tracks
-│   └── dist/                  # production frontend build
-├── dist-server/               # compiled production server (gitignored)
-├── server/
-│   ├── src/
-│   │   ├── index.ts           # Bun HTTP API + static frontend
-│   │   ├── auth.ts            # users, Argon2id, sessions
-│   │   ├── db.ts              # SQLite schema
-│   │   ├── seed.ts            # per-user sample library
-│   │   ├── serialize.ts       # API DTOs + signed file URLs
-│   │   ├── thumbnail.ts       # upload preview generation (Bun.Image)
-│   │   ├── radio.ts           # curated public radio catalog + stream proxy
-│   │   └── storage/           # local + S3 adapters
-│   └── data/                  # SQLite + local storage (gitignored)
-├── desktop/                   # Rust + CEF desktop shell
-│   ├── src/main.rs            # CEF launch, GPU switches, backend lifecycle
-│   ├── src/server.rs          # backend child process + app data paths
-│   ├── src/shared/            # CEF app, window, and client handlers
-│   ├── resources/             # mac resources + app icons
-│   └── Cargo.toml
-├── scripts/                   # dev, production, and desktop build helpers
-├── docs/desktop.md
-└── .env.example
-```
+Updates work for the AppImage (when it's in a folder you can write to) and for the Windows installer.
 
-## Auth and security
+## Your data
 
-- Passwords are hashed with **Argon2id** via `Bun.password`.
-- Sessions are HS256-signed JWT bearer tokens. They expire after **1 day of
-  inactivity** and are refreshed on authenticated activity. Only a SHA-256 hash of the
-  current token is stored in SQLite, and deleting the session revokes the JWT.
-- All library queries are scoped by `user_id`.
-- Secure collection passcodes are hashed with Argon2id server-side. Unlocks are
-  session-scoped and persist until you lock the collection or sign out.
-- Uploaded file links are HMAC-signed, expiring URLs. They do not rely on cookies.
-- API CORS is limited to local/configured origins; bearer tokens are required for
-  account and library operations.
-- The demo storage adapter writes uploads to the local filesystem. For production, use
-  TLS and a persistent S3-compatible bucket.
+Everything stays on your computer:
 
-## Storage adapters
+| System | Location |
+|---|---|
+| Linux | `~/.local/share/mivo` |
+| Windows | `%LOCALAPPDATA%\mivo` |
 
-`STORAGE_DRIVER=local` (default) writes to `server/data/storage` (or the desktop app
-data directory).
+This folder holds your library, your media files and your settings. Back it up to keep your library safe, or delete it to start again. Mivo connects to the internet only to check for updates and to play radio stations.
 
-`STORAGE_DRIVER=s3` uses Bun's S3 client. Set:
+To use a Mivo server elsewhere, such as on another computer in your home, open **Settings → Media server** and enter its address, or let Mivo find one on this computer.
 
-```bash
-STORAGE_DRIVER=s3
-S3_BUCKET=...
-S3_REGION=auto
-S3_ENDPOINT=https://...
-S3_ACCESS_KEY_ID=...
-S3_SECRET_ACCESS_KEY=...
-```
+## Troubleshooting
 
-The `StorageAdapter` interface (`put`, `get` with range support, `delete`) makes it
-straightforward to add another backend without changing API routes or the frontend.
-Original files and generated thumbnails use the same adapter, so S3 deployments keep
-both in the bucket. Demo assets remain bundled with the frontend, so the demo does not
-require an S3 bucket.
+- **A video won't play, or shows Can't convert:** install ffmpeg ([see above](#video-conversion-recommended)) and restart Mivo. It retries the conversion each time it starts.
+- **The AppImage won't update:** move it to a folder you own, such as `~/Applications`, and start it from there.
+- **The AppImage won't start:** run it from a terminal to see the error, and please [open an issue](https://github.com/Metwas/Mivo/issues) with it.
+- **A gamepad does nothing in big screen:** press any button once while the Mivo window is focused, so it can detect the gamepad.
 
-## File handling
+## Building from source
 
-- **Web**: the app uses `<input type="file">`/File API for imports and `fetch` + `Blob`
-  downloads.
-- **Desktop**: imports use the webview's system file picker; downloads use the native
-  save dialog and filesystem plugin. The backend still owns storage and access control.
-- **Thumbnails**: `POST /api/media` writes a JPEG preview (up to 640×480,
-  aspect-preserving) and stores its storage key on the media row.
-  `/api/files/thumb/:id` serves it with its own signed token. Photos and video poster
-  frames are decoded with Bun's built-in image pipeline, including JPEG, PNG, WebP,
-  HEIC, and AVIF where the platform supports them.
+See [docs/development.md](docs/development.md) for running Mivo from source, hosting it on a server, and publishing releases. Platform build details are in [docs/desktop.md](docs/desktop.md).
 
-## API overview
+---
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| POST | `/api/auth/register` | Create account and seed its sample library |
-| POST | `/api/auth/login` | Sign in |
-| POST | `/api/auth/logout` | Revoke session |
-| GET | `/api/auth/me` | Session user |
-| PATCH | `/api/profile` | Update display name/profile avatar |
-| GET/POST | `/api/collections` | List/create collections |
-| PATCH/DELETE | `/api/collections/:id` | Update/delete collection |
-| POST | `/api/collections/:id/unlock` | Verify passcode |
-| POST | `/api/collections/:id/lock` | Re-lock collection |
-| GET/POST | `/api/media` | List/upload media |
-| POST | `/api/media/bulk` | Favorite/move media |
-| POST | `/api/media/delete` | Delete media + files |
-| GET/POST | `/api/tracks` | List/upload music |
-| DELETE | `/api/tracks/:id` | Delete track + file |
-| GET | `/api/radio` | Curated internet-radio catalog |
-| GET | `/api/radio/stream/:id` | Allowlisted live radio proxy |
-| POST | `/api/demo/restore` | Restore missing sample content |
-| GET | `/api/files/:kind/:id` | Signed, range-capable file stream |
-
-## Configuration
-
-Copy `.env.example` to `.env` and adjust. Bun loads `.env` automatically.
-
-| Variable | Default |
-| --- | --- |
-| `MIVO_PORT` | `8787` |
-| `MIVO_HOST` | `127.0.0.1` |
-| `MIVO_DATA_DIR` | `./server/data` |
-| `MIVO_DIST_DIR` | `./app/dist` |
-| `MIVO_SECRET` | generated in the data dir |
-| `WEB_ORIGINS` | local Vite and desktop origins (comma-separated; add any other app origins that connect to this API) |
-| `SEED_DEMO` | `true` |
-| `DEMO_EMAIL` / `DEMO_PASSWORD` | `demo@mivo.local` / `demo1234` |
-| `STORAGE_DRIVER` | `local` |
-
-## Development commands
-
-```bash
-bun run dev           # Vite + Bun API
-bun run typecheck     # frontend + server
-bun run build:web     # production frontend
-bun run build:prod    # minified frontend + compiled production server
-bun run start:prod    # run the compiled production server
-bun run prod          # build:prod + start:prod
-bun run build:server  # compiled Bun server binary
-bun run desktop:dev   # CEF desktop shell against the Vite dev server
-bun run desktop:build # minified web + backend + CEF desktop bundle
-bun run start         # serve production web build + API (TypeScript server)
-```
-
-## Sample content
-
-The bundled photos are from [Unsplash](https://unsplash.com) via
-[Picsum](https://picsum.photos), with author credits in the details panel. The clips
-and six instrumental tracks are generated locally.
-
-To ship without demo content, set `SEED_DEMO=false`. Existing demo rows can be deleted
-from the UI; **Restore sample library** in the empty state puts missing sample content
-back.
-
-## Data reset
-
-- Web/server data: remove `server/data/` (SQLite, generated secret, local uploads).
-- Desktop data: remove the Mivo app-data directory for your platform.
-- Client preferences (theme, sidebar, page size, music volume) live in `localStorage`
-  under `mivo:*`.
+The screenshots show the real app with a demo library. The photos are from [Unsplash](https://unsplash.com) via [Picsum](https://picsum.photos).

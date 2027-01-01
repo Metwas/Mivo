@@ -2,7 +2,18 @@ import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show }
 import { collectionById, collectionName } from "../lib/collections";
 import { formatBytes, formatDate, formatDuration, formatShortDate } from "../lib/format";
 import type { MediaItem, ViewMode } from "../lib/types";
+import { conversionOf, conversionLabel } from "../lib/library";
 import { Icon } from "./Icon";
+
+/** A thin bar along the bottom of a tile while its video converts. */
+function ConversionBar(props: { id: string }) {
+  const progress = () => conversionOf(props.id)?.progress ?? null;
+  return (
+    <span class="tile-convert" classList={{ waiting: progress() === null }} aria-hidden="true">
+      <i style={{ width: `${(progress() ?? 0) * 100}%` }} />
+    </span>
+  );
+}
 
 interface MediaGridProps {
   items: MediaItem[];
@@ -132,11 +143,20 @@ function MediaTile(props: TileProps) {
         <Show when={item().kind === "video"}>
           <Show
             when={item().processing}
-            fallback={<span class="chip chip-duration">{formatDuration(item().duration)}</span>}
+            fallback={
+              <span
+                class="chip chip-duration"
+                classList={{ "chip-failed": !!item().conversionFailed }}
+                title={item().conversionFailed ? "Couldn't convert this video; it may not play in the desktop app" : undefined}
+              >
+                {item().conversionFailed ? "Can't convert" : formatDuration(item().duration)}
+              </span>
+            }
           >
             <span class="chip chip-duration chip-processing" title="Converting so it plays everywhere">
-              Converting
+              {conversionLabel(item().id)}
             </span>
+            <ConversionBar id={item().id} />
           </Show>
           <span class="play-badge" classList={{ hidden: previewing() }}>
             <Icon name="play" size={15} />
