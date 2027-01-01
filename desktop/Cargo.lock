@@ -740,7 +740,7 @@ dependencies = [
 
 [[package]]
 name = "mivo-desktop"
-version = "0.9.4"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "cef",
